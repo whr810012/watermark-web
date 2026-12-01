@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted } from 'vue'
+import { hardenHistoryUrlForUstat } from '../utils/ustatHistoryGuard'
 
 /** UStat 公开统计脚本（可被 VITE_USTAT_SCRIPT_URL 覆盖） */
 const DEFAULT_USTAT_SRC =
@@ -12,11 +13,17 @@ let scriptEl: HTMLScriptElement | null = null
 
 onMounted(() => {
   if (!scriptSrc || typeof document === 'undefined') return
-  if (document.querySelector(`script[src="${scriptSrc}"]`)) return
+
+  const existing = document.querySelector<HTMLScriptElement>(`script[src="${scriptSrc}"]`)
+  if (existing) {
+    hardenHistoryUrlForUstat()
+    return
+  }
 
   scriptEl = document.createElement('script')
   scriptEl.async = true
   scriptEl.src = scriptSrc
+  scriptEl.addEventListener('load', () => hardenHistoryUrlForUstat(), { once: true })
   document.head.appendChild(scriptEl)
 })
 
